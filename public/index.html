@@ -2,45 +2,168 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>CI/CD Task Demo</title>
+  <title>CI/CD Task Demo v4.0</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 500px; margin: 50px auto; background: #f4f6f8; }
-    .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
-    h1 { color: #1a73e8; }
-    input { width: 70%; padding: 8px; }
-    button { padding: 8px 14px; background: #1a73e8; color: white; border: none; cursor: pointer; }
-    li { padding: 8px 0; border-bottom: 1px solid #eee; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 40px auto; background: #eef2f6; color: #222; }
+    .card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    h1 { color: #1a73e8; margin: 0; font-size: 1.45rem; }
+    .version-pill { background: #e8f0fe; color: #1a73e8; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+    .stats { font-size: 0.88rem; color: #555; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .progress-wrap { background: #e0e0e0; height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 18px; }
+    .progress-bar { background: #0f9d58; height: 100%; width: 0%; transition: width 0.3s ease; }
+    .controls { display: flex; gap: 8px; margin-bottom: 14px; }
+    input[type="text"] { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+    select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+    button.add-btn { padding: 10px 16px; background: #1a73e8; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 6px; }
+    .tab { padding: 6px 12px; border: 1px solid #ddd; background: #f8f9fa; border-radius: 16px; cursor: pointer; font-size: 0.85rem; }
+    .tab.active { background: #1a73e8; color: white; border-color: #1a73e8; font-weight: bold; }
+    .search-box { padding: 6px 10px; border: 1px solid #ddd; border-radius: 16px; font-size: 0.85rem; width: 160px; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; align-items: center; justify-content: space-between; padding: 10px 6px; border-bottom: 1px solid #eee; }
+    .task-left { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .done { text-decoration: line-through; color: #888; }
+    .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; font-weight: bold; }
+    .High { background: #fce8e6; color: #c5221f; }
+    .Medium { background: #fef7e0; color: #b06000; }
+    .Low { background: #e6f4ea; color: #137333; }
+    .del-btn { background: transparent; border: none; color: #d93025; cursor: pointer; font-weight: bold; font-size: 1rem; }
+    .footer-bar { margin-top: 14px; display: flex; justify-content: flex-end; }
+    .clear-btn { background: #fce8e6; color: #c5221f; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: bold; }
+    .clear-btn:hover { background: #fad2cf; }
   </style>
 </head>
 <body>
   <div class="card">
-    <!-- UPDATE THIS HEADING LATER TO DEMO YOUR CI/CD PIPELINE -->
-    <h1 style="color: #0f9d58;">Task Tracker - Version 2.0 (Live CI/CD!)</h1>
-    <input type="text" id="taskInput" placeholder="Enter a new task..." />
-    <button onclick="addTask()">Add</button>
+    <div class="header">
+      <h1>Task Tracker</h1>
+      <span class="version-pill">v4.0 • Filter & Search</span>
+    </div>
+
+    <div class="stats">
+      <span id="counter">Loading tasks...</span>
+      <span id="dbStatus">Checking DB...</span>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="controls">
+      <input type="text" id="taskInput" placeholder="Enter a new task..." onkeydown="if(event.key==='Enter') addTask()" />
+      <select id="prioritySelect">
+        <option value="Low">Low</option>
+        <option value="Medium" selected>Medium</option>
+        <option value="High">High</option>
+      </select>
+      <button class="add-btn" onclick="addTask()">Add</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="tabs">
+        <button class="tab active" onclick="setFilter('all', this)">All</button>
+        <button class="tab" onclick="setFilter('pending', this)">Pending</button>
+        <button class="tab" onclick="setFilter('completed', this)">Completed</button>
+      </div>
+      <input type="text" class="search-box" id="searchInput" placeholder="Search tasks..." oninput="renderTasks()" />
+    </div>
+
     <ul id="taskList"></ul>
+
+    <div class="footer-bar">
+      <button class="clear-btn" onclick="clearCompleted()">Clear Completed</button>
+    </div>
   </div>
 
   <script>
+    let allTasks = [];
+    let currentFilter = 'all';
+
+    async function checkHealth() {
+      const res = await fetch('/api/health');
+      const data = await res.json();
+      document.getElementById('dbStatus').textContent = data.dbConnected ? '🟢 MongoDB Connected' : '🔴 DB Disconnected';
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      renderTasks();
+    }
+
     async function loadTasks() {
       const res = await fetch('/api/tasks');
-      const tasks = await res.json();
-      document.getElementById('taskList').innerHTML = tasks
-        .map(t => `<li>${t.title}</li>`).join('');
+      allTasks = await res.json();
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const total = allTasks.length;
+      const completedCount = allTasks.filter(t => t.completed).length;
+      const pct = total === 0 ? 0 : Math.round((completedCount / total) * 100);
+
+      document.getElementById('counter').textContent = `${completedCount} of ${total} completed (${pct}%)`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = allTasks.filter(t => {
+        const matchesTab =
+          currentFilter === 'all' ||
+          (currentFilter === 'pending' && !t.completed) ||
+          (currentFilter === 'completed' && t.completed);
+        const matchesSearch = t.title.toLowerCase().includes(query);
+        return matchesTab && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        document.getElementById('taskList').innerHTML = '<li style="color:#888;">No matching tasks found.</li>';
+        return;
+      }
+
+      document.getElementById('taskList').innerHTML = filtered.map(t => `
+        <li>
+          <div class="task-left" onclick="toggleTask('${t._id}')">
+            <input type="checkbox" ${t.completed ? 'checked' : ''} />
+            <span class="${t.completed ? 'done' : ''}">${t.title}</span>
+            <span class="badge ${t.priority}">${t.priority}</span>
+          </div>
+          <button class="del-btn" onclick="deleteTask('${t._id}')" title="Delete">✕</button>
+        </li>
+      `).join('');
     }
 
     async function addTask() {
       const input = document.getElementById('taskInput');
+      const priority = document.getElementById('prioritySelect').value;
       if (!input.value.trim()) return;
       await fetch('/api/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: input.value })
+        body: JSON.stringify({ title: input.value, priority })
       });
       input.value = '';
       loadTasks();
     }
 
+    async function toggleTask(id) {
+      await fetch(`/api/tasks/${id}`, { method: 'PATCH' });
+      loadTasks();
+    }
+
+    async function deleteTask(id) {
+      await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+      loadTasks();
+    }
+
+    async function clearCompleted() {
+      await fetch('/api/tasks/completed', { method: 'DELETE' });
+      loadTasks();
+    }
+
+    checkHealth();
     loadTasks();
   </script>
 </body>
