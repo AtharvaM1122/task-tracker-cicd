@@ -2,9 +2,13 @@ pipeline {
     agent any
 
     stages {
-        stage('Checkout Code') {
+        stage('Checkout Tag') {
             steps {
-                git branch: 'main', url: 'https://github.com/AtharvaM1122/task-tracker-cicd.git'
+                checkout([
+                    $class: 'GitSCM',
+                    branches: [[name: "refs/tags/${params.RELEASE_TAG}"]],
+                    userRemoteConfigs: [[url: 'https://github.com/AtharvaM1122/task-tracker-cicd.git']]
+                ])
             }
         }
 
