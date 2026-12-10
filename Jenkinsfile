@@ -1,14 +1,14 @@
 pipeline {
     agent any
 
+    parameters {
+        string(name: 'RELEASE_TAG', defaultValue: 'v3.0', description: 'Git tag to deploy')
+    }
+
     stages {
-        stage('Checkout Tag') {
+        stage('Verify Tag') {
             steps {
-                checkout([
-                    $class: 'GitSCM',
-                    branches: [[name: "refs/tags/${params.RELEASE_TAG}"]],
-                    userRemoteConfigs: [[url: 'https://github.com/AtharvaM1122/task-tracker-cicd.git']]
-                ])
+                sh 'git describe --tags --always'
             }
         }
 
