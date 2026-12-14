@@ -2,44 +2,96 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>CI/CD Task Demo v4.0</title>
+  <title>CI/CD Task Demo v5.0</title>
   <style>
-    body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 40px auto; background: #eef2f6; color: #222; }
-    .card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    h1 { color: #1a73e8; margin: 0; font-size: 1.45rem; }
-    .version-pill { background: #e8f0fe; color: #1a73e8; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
-    .stats { font-size: 0.88rem; color: #555; margin-bottom: 10px; display: flex; justify-content: space-between; }
-    .progress-wrap { background: #e0e0e0; height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 18px; }
-    .progress-bar { background: #0f9d58; height: 100%; width: 0%; transition: width 0.3s ease; }
+    :root {
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --text: #222222;
+      --muted: #555555;
+      --border: #eeeeee;
+      --input-bg: #ffffff;
+      --input-border: #cccccc;
+      --tab-bg: #f8f9fa;
+    }
+    body.dark {
+      --bg: #12161f;
+      --card: #1e2430;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #2d3545;
+      --input-bg: #161b24;
+      --input-border: #3b4458;
+      --tab-bg: #262e3d;
+    }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      max-width: 620px;
+      margin: 40px auto;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.25s, color 0.25s;
+    }
+    .card {
+      background: var(--card);
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    h1 { color: #3b82f6; margin: 0; font-size: 1.45rem; }
+    .version-pill { background: #1d4ed8; color: #ffffff; padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: bold; }
+    .theme-btn {
+      background: var(--tab-bg);
+      color: var(--text);
+      border: 1px solid var(--input-border);
+      padding: 6px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .stats { font-size: 0.86rem; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .progress-wrap { background: var(--border); height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 18px; }
+    .progress-bar { background: #10b981; height: 100%; width: 0%; transition: width 0.3s ease; }
     .controls { display: flex; gap: 8px; margin-bottom: 14px; }
-    input[type="text"] { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
-    select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
-    button.add-btn { padding: 10px 16px; background: #1a73e8; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    input[type="text"], select {
+      padding: 10px;
+      border: 1px solid var(--input-border);
+      border-radius: 6px;
+      background: var(--input-bg);
+      color: var(--text);
+    }
+    input[type="text"] { flex: 1; }
+    button.add-btn { padding: 10px 16px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
     .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     .tabs { display: flex; gap: 6px; }
-    .tab { padding: 6px 12px; border: 1px solid #ddd; background: #f8f9fa; border-radius: 16px; cursor: pointer; font-size: 0.85rem; }
-    .tab.active { background: #1a73e8; color: white; border-color: #1a73e8; font-weight: bold; }
-    .search-box { padding: 6px 10px; border: 1px solid #ddd; border-radius: 16px; font-size: 0.85rem; width: 160px; }
+    .tab { padding: 6px 12px; border: 1px solid var(--input-border); background: var(--tab-bg); color: var(--text); border-radius: 16px; cursor: pointer; font-size: 0.85rem; }
+    .tab.active { background: #2563eb; color: white; border-color: #2563eb; font-weight: bold; }
+    .search-box { padding: 6px 12px !important; border-radius: 16px !important; font-size: 0.85rem; width: 160px; flex: unset !important; }
     ul { list-style: none; padding: 0; margin: 0; }
-    li { display: flex; align-items: center; justify-content: space-between; padding: 10px 6px; border-bottom: 1px solid #eee; }
+    li { display: flex; align-items: center; justify-content: space-between; padding: 10px 6px; border-bottom: 1px solid var(--border); }
     .task-left { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-    .done { text-decoration: line-through; color: #888; }
+    .done { text-decoration: line-through; color: var(--muted); }
     .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; font-weight: bold; }
-    .High { background: #fce8e6; color: #c5221f; }
-    .Medium { background: #fef7e0; color: #b06000; }
-    .Low { background: #e6f4ea; color: #137333; }
-    .del-btn { background: transparent; border: none; color: #d93025; cursor: pointer; font-weight: bold; font-size: 1rem; }
-    .footer-bar { margin-top: 14px; display: flex; justify-content: flex-end; }
-    .clear-btn { background: #fce8e6; color: #c5221f; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: bold; }
-    .clear-btn:hover { background: #fad2cf; }
+    .High { background: #fee2e2; color: #b91c1c; }
+    .Medium { background: #fef3c7; color: #b45309; }
+    .Low { background: #d1fae5; color: #047857; }
+    .del-btn { background: transparent; border: none; color: #ef4444; cursor: pointer; font-weight: bold; font-size: 1rem; }
+    .footer-bar { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .sync-status { font-size: 0.78rem; color: var(--muted); }
+    .clear-btn { background: #fee2e2; color: #b91c1c; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: bold; }
   </style>
 </head>
 <body>
   <div class="card">
     <div class="header">
-      <h1>Task Tracker</h1>
-      <span class="version-pill">v4.0 • Filter & Search</span>
+      <div class="header-left">
+        <h1>Task Tracker</h1>
+        <span class="version-pill" id="versionPill">v5.0 • Dark & Live Sync</span>
+      </div>
+      <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">🌙 Dark Mode</button>
     </div>
 
     <div class="stats">
@@ -73,6 +125,7 @@
     <ul id="taskList"></ul>
 
     <div class="footer-bar">
+      <span class="sync-status" id="syncStatus">Live sync active (5s)</span>
       <button class="clear-btn" onclick="clearCompleted()">Clear Completed</button>
     </div>
   </div>
@@ -81,10 +134,28 @@
     let allTasks = [];
     let currentFilter = 'all';
 
+    function applySavedTheme() {
+      const isDark = localStorage.getItem('theme') === 'dark';
+      document.body.classList.toggle('dark', isDark);
+      document.getElementById('themeToggle').textContent = isDark ? '☀️ Light Mode' : '🌙 Dark Mode';
+    }
+
+    function toggleTheme() {
+      const isDark = !document.body.classList.contains('dark');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+      applySavedTheme();
+    }
+
     async function checkHealth() {
-      const res = await fetch('/api/health');
-      const data = await res.json();
-      document.getElementById('dbStatus').textContent = data.dbConnected ? '🟢 MongoDB Connected' : '🔴 DB Disconnected';
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        document.getElementById('dbStatus').textContent = data.dbConnected
+          ? `🟢 MongoDB Connected (${data.version})`
+          : '🔴 DB Disconnected';
+      } catch {
+        document.getElementById('dbStatus').textContent = '🔴 Server Unreachable';
+      }
     }
 
     function setFilter(filter, btn) {
@@ -98,6 +169,8 @@
       const res = await fetch('/api/tasks');
       allTasks = await res.json();
       renderTasks();
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('syncStatus').textContent = `Live synced at ${now}`;
     }
 
     function renderTasks() {
@@ -119,7 +192,7 @@
       });
 
       if (filtered.length === 0) {
-        document.getElementById('taskList').innerHTML = '<li style="color:#888;">No matching tasks found.</li>';
+        document.getElementById('taskList').innerHTML = '<li style="color:var(--muted);">No matching tasks found.</li>';
         return;
       }
 
@@ -163,8 +236,11 @@
       loadTasks();
     }
 
+    applySavedTheme();
     checkHealth();
     loadTasks();
+    setInterval(loadTasks, 5000);
+    setInterval(checkHealth, 10000);
   </script>
 </body>
 </html>

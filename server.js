@@ -3,7 +3,8 @@ const mongoose = require('mongoose');
 const path = require('path');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+const APP_VERSION = 'v5.0';
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://admin:password@localhost:27017/taskdb?authSource=admin';
 
 app.use(express.json());
@@ -21,7 +22,13 @@ mongoose.connect(MONGO_URI)
   .catch(err => console.error('MongoDB connection error:', err));
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', dbConnected: mongoose.connection.readyState === 1 });
+  const isConnected = mongoose.connection.readyState === 1;
+  res.status(isConnected ? 200 : 503).json({
+    status: isConnected ? 'ok' : 'degraded',
+    version: APP_VERSION,
+    dbConnected: isConnected,
+    uptimeSeconds: Math.floor(process.uptime())
+  });
 });
 
 app.get('/api/tasks', async (req, res) => {
@@ -46,7 +53,6 @@ app.patch('/api/tasks/:id', async (req, res) => {
   res.json(task);
 });
 
-// NEW v4.0 ROUTE: Delete all completed tasks at once
 app.delete('/api/tasks/completed', async (req, res) => {
   const result = await Task.deleteMany({ completed: true });
   res.json({ deletedCount: result.deletedCount });
@@ -57,4 +63,4 @@ app.delete('/api/tasks/:id', async (req, res) => {
   res.status(204).end();
 });
 
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+app.listen(PORT, () => console.log(`Server ${APP_VERSION} running on port ${PORT}`));
