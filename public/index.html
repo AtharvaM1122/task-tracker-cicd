@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>CI/CD Task Demo v5.0</title>
+  <title>CI/CD Task Demo v6.0</title>
   <style>
     :root {
       --bg: #eef2f6;
@@ -26,7 +26,7 @@
     }
     body {
       font-family: 'Segoe UI', Arial, sans-serif;
-      max-width: 620px;
+      max-width: 650px;
       margin: 40px auto;
       background: var(--bg);
       color: var(--text);
@@ -37,11 +37,12 @@
       padding: 24px;
       border-radius: 12px;
       box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+      border-top: 4px solid #10b981;
     }
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .header-left { display: flex; align-items: center; gap: 10px; }
     h1 { color: #3b82f6; margin: 0; font-size: 1.45rem; }
-    .version-pill { background: #1d4ed8; color: #ffffff; padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: bold; }
+    .version-pill { background: linear-gradient(135deg, #1d4ed8, #059669); color: #ffffff; padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: bold; }
     .theme-btn {
       background: var(--tab-bg);
       color: var(--text);
@@ -66,10 +67,12 @@
     input[type="text"] { flex: 1; }
     button.add-btn { padding: 10px 16px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
     .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-    .tabs { display: flex; gap: 6px; }
-    .tab { padding: 6px 12px; border: 1px solid var(--input-border); background: var(--tab-bg); color: var(--text); border-radius: 16px; cursor: pointer; font-size: 0.85rem; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab { padding: 6px 11px; border: 1px solid var(--input-border); background: var(--tab-bg); color: var(--text); border-radius: 16px; cursor: pointer; font-size: 0.82rem; }
     .tab.active { background: #2563eb; color: white; border-color: #2563eb; font-weight: bold; }
-    .search-box { padding: 6px 12px !important; border-radius: 16px !important; font-size: 0.85rem; width: 160px; flex: unset !important; }
+    .right-tools { display: flex; gap: 6px; align-items: center; }
+    .sort-btn { padding: 6px 10px; border-radius: 16px; border: 1px solid var(--input-border); background: var(--tab-bg); color: var(--text); font-size: 0.8rem; cursor: pointer; }
+    .search-box { padding: 6px 12px !important; border-radius: 16px !important; font-size: 0.82rem; width: 140px; flex: unset !important; }
     ul { list-style: none; padding: 0; margin: 0; }
     li { display: flex; align-items: center; justify-content: space-between; padding: 10px 6px; border-bottom: 1px solid var(--border); }
     .task-left { display: flex; align-items: center; gap: 10px; cursor: pointer; }
@@ -89,7 +92,7 @@
     <div class="header">
       <div class="header-left">
         <h1>Task Tracker</h1>
-        <span class="version-pill" id="versionPill">v5.0 • Dark & Live Sync</span>
+        <span class="version-pill" id="versionPill">v6.0 • Smart Sort & Focus</span>
       </div>
       <button class="theme-btn" id="themeToggle" onclick="toggleTheme()">🌙 Dark Mode</button>
     </div>
@@ -118,8 +121,12 @@
         <button class="tab active" onclick="setFilter('all', this)">All</button>
         <button class="tab" onclick="setFilter('pending', this)">Pending</button>
         <button class="tab" onclick="setFilter('completed', this)">Completed</button>
+        <button class="tab" onclick="setFilter('high', this)">🔥 High</button>
       </div>
-      <input type="text" class="search-box" id="searchInput" placeholder="Search tasks..." oninput="renderTasks()" />
+      <div class="right-tools">
+        <button class="sort-btn" id="sortBtn" onclick="toggleSort()">⇅ Priority</button>
+        <input type="text" class="search-box" id="searchInput" placeholder="Search..." oninput="renderTasks()" />
+      </div>
     </div>
 
     <ul id="taskList"></ul>
@@ -133,6 +140,8 @@
   <script>
     let allTasks = [];
     let currentFilter = 'all';
+    let sortByPriority = false;
+    const priorityRank = { High: 1, Medium: 2, Low: 3 };
 
     function applySavedTheme() {
       const isDark = localStorage.getItem('theme') === 'dark';
@@ -144,6 +153,12 @@
       const isDark = !document.body.classList.contains('dark');
       localStorage.setItem('theme', isDark ? 'dark' : 'light');
       applySavedTheme();
+    }
+
+    function toggleSort() {
+      sortByPriority = !sortByPriority;
+      document.getElementById('sortBtn').textContent = sortByPriority ? '⇅ Default' : '⇅ Priority';
+      renderTasks();
     }
 
     async function checkHealth() {
@@ -182,14 +197,19 @@
       document.getElementById('progressBar').style.width = `${pct}%`;
 
       const query = document.getElementById('searchInput').value.toLowerCase();
-      const filtered = allTasks.filter(t => {
+      let filtered = allTasks.filter(t => {
         const matchesTab =
           currentFilter === 'all' ||
           (currentFilter === 'pending' && !t.completed) ||
-          (currentFilter === 'completed' && t.completed);
+          (currentFilter === 'completed' && t.completed) ||
+          (currentFilter === 'high' && t.priority === 'High');
         const matchesSearch = t.title.toLowerCase().includes(query);
         return matchesTab && matchesSearch;
       });
+
+      if (sortByPriority) {
+        filtered = [...filtered].sort((a, b) => (priorityRank[a.priority] || 9) - (priorityRank[b.priority] || 9));
+      }
 
       if (filtered.length === 0) {
         document.getElementById('taskList').innerHTML = '<li style="color:var(--muted);">No matching tasks found.</li>';
